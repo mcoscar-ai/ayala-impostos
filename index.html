@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Impostos — Clínica Ayala</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0f4f8;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --subtle: #94a3b8;
+      --pis: #1d4ed8;
+      --pis-bg: #dbeafe;
+      --cofins: #7c3aed;
+      --cofins-bg: #ede9fe;
+      --csll: #b45309;
+      --csll-bg: #fef3c7;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --green: #16a34a;
+      --green-bg: #f0fdf4;
+      --accent: #2563eb;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 16px 60px;
+    }
+
+    /* ---- Topo ---- */
+    header {
+      max-width: 860px;
+      margin: 0 auto 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-mark {
+      width: 44px; height: 44px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+    }
+
+    .header-text h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .header-text p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ---- Layout ---- */
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .col { display: flex; flex-direction: column; gap: 18px; }
+
+    /* ---- Card ---- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 18px;
+    }
+
+    .card-icon { font-size: 1.05rem; }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #334155;
+      flex: 1;
+    }
+
+    /* ---- Input valor ---- */
+    .valor-wrap {
+      display: flex;
+      align-items: center;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f8fafc;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .valor-wrap:focus-within {
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    .valor-prefix {
+      padding: 0 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: #f1f5f9;
+      border-right: 1px solid var(--border);
+      height: 54px;
+      display: flex; align-items: center;
+      flex-shrink: 0;
+    }
+
+    #valor-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--text);
+      padding: 0 14px;
+      height: 54px;
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+
+    #valor-input::placeholder { color: #cbd5e1; font-weight: 400; }
+
+    .limpar-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--subtle); padding: 0 14px;
+      font-size: 1.1rem; height: 54px;
+      transition: color 0.15s; display: none;
+    }
+    .limpar-btn:hover { color: var(--red); }
+    .limpar-btn.visible { display: flex; align-items: center; }
+
+    .valor-hint {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    /* ---- Alíquotas ---- */
+    .reset-btn {
+      font-size: 0.75rem; color: var(--muted);
+      background: #f1f5f9; border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .reset-btn:hover { background: var(--border); color: #334155; }
+
+    .aliquotas-list { display: flex; flex-direction: column; gap: 4px; }
+
+    .aliquota-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 11px 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #f1f5f9;
+      transition: background 0.15s;
+    }
+    .aliquota-row:hover { background: #f1f5f9; }
+
+    .aliquota-desc {
+      font-size: 0.72rem; color: var(--subtle);
+      flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    .aliquota-val-wrap { display: flex; align-items: center; gap: 6px; }
+
+    .aliquota-val {
+      font-size: 0.88rem; font-weight: 700; color: #374151;
+      font-variant-numeric: tabular-nums; min-width: 52px; text-align: right;
+    }
+
+    .edit-btn {
+      background: none; border: none; cursor: pointer;
+      font-size: 0.8rem; padding: 2px 5px;
+      border-radius: 4px; opacity: 0.45; transition: opacity 0.15s;
+    }
+    .edit-btn:hover { opacity: 1; }
+
+    /* edição inline */
+    .edit-group { display: flex; align-items: center; gap: 4px; }
+
+    .edit-input {
+      width: 60px; border: 2px solid var(--accent);
+      border-radius: 6px; padding: 3px 6px;
+      font-size: 0.85rem; font-weight: 700;
+      text-align: right; outline: none; color: var(--text);
+    }
+
+    .edit-pct { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+
+    .save-btn {
+      background: #22c55e; color: #fff; border: none;
+      border-radius: 5px; padding: 3px 8px; font-size: 0.8rem;
+      cursor: pointer; font-weight: 700;
+    }
+
+    .cancel-btn {
+      background: var(--red); color: #fff; border: none;
+      border-radius: 5px; padding: 3px 8px; font-size: 0.8rem;
+      cursor: pointer; font-weight: 700;
+    }
+
+    .total-aliq-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; margin-top: 6px;
+      background: #1e293b; border-radius: 8px;
+    }
+    .total-aliq-label { font-size: 0.78rem; font-weight: 600; color: #94a3b8; }
+    .total-aliq-val { font-size: 0.92rem; font-weight: 700; color: #f8fafc; font-variant-numeric: tabular-nums; }
+
+    /* ---- Badges ---- */
+    .badge {
+      font-size: 0.68rem; font-weight: 700;
+      padding: 3px 9px; border-radius: 20px;
+      letter-spacing: 0.05em; white-space: nowrap;
+      flex-shrink: 0; min-width: 56px; text-align: center;
+    }
+    .badge-pis    { background: var(--pis-bg);    color: var(--pis);    }
+    .badge-cofins { background: var(--cofins-bg); color: var(--cofins); }
+    .badge-csll   { background: var(--csll-bg);   color: var(--csll);   }
+
+    /* ---- Resultado ---- */
+    .resultado-list { display: flex; flex-direction: column; gap: 4px; }
+
+    .resultado-row {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: #f8fafc; border-radius: 8px;
+      border: 1px solid #f1f5f9;
+    }
+
+    .resultado-info { display: flex; align-items: center; gap: 10px; }
+
+    .resultado-aliq { font-size: 0.75rem; color: var(--subtle); font-variant-numeric: tabular-nums; }
+
+    .resultado-val {
+      font-size: 1rem; font-weight: 700;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.25s;
+    }
+    .resultado-val.ativo { color: var(--red); }
+
+    .divisor { height: 1px; background: var(--border); margin: 16px 0; }
+
+    /* totais */
+    .totais { display: flex; flex-direction: column; gap: 10px; }
+
+    .total-row {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px; border-radius: 10px;
+    }
+    .total-row.impostos { background: var(--red-bg); border: 1px solid #fecaca; }
+    .total-row.bruto    { background: #f8fafc; border: 1px solid var(--border); }
+    .total-row.liquido  { background: var(--green-bg); border: 1px solid #bbf7d0; }
+
+    .total-label { display: block; font-size: 0.83rem; font-weight: 600; color: #374151; }
+    .total-sub   { display: block; font-size: 0.7rem; color: #9ca3af; margin-top: 2px; }
+
+    .total-val {
+      font-size: 1.1rem; font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .total-val.impostos { color: var(--red); }
+    .total-val.bruto    { color: #475569; }
+    .total-val.liquido  { color: var(--green); }
+
+    /* barra */
+    .barra-wrap { margin-top: 20px; }
+
+    .barra-labels {
+      display: flex; justify-content: space-between;
+      font-size: 0.73rem; color: var(--muted); margin-bottom: 6px;
+    }
+
+    .barra {
+      height: 12px; background: #f1f5f9;
+      border-radius: 6px; overflow: hidden; display: flex;
+    }
+
+    .barra-imp {
+      background: linear-gradient(90deg, #f87171, #ef4444);
+      border-radius: 6px 0 0 6px;
+      transition: width 0.4s ease; width: 0;
+    }
+
+    .barra-liq {
+      background: linear-gradient(90deg, #4ade80, #16a34a);
+      transition: width 0.4s ease; width: 0;
+    }
+
+    .barra-pcts {
+      display: flex; justify-content: space-between;
+      font-size: 0.73rem; font-weight: 600;
+      color: var(--muted); margin-top: 6px;
+    }
+
+    /* copiar */
+    .copiar-btn {
+      font-size: 0.75rem; background: #f1f5f9;
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 4px 10px; cursor: pointer;
+      color: #475569; font-weight: 600;
+      transition: all 0.15s; white-space: nowrap;
+    }
+    .copiar-btn:hover { background: var(--border); }
+
+    /* vazio */
+    .vazio {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 44px 20px; gap: 12px;
+      color: var(--subtle); text-align: center;
+    }
+    .vazio-icon { font-size: 2.5rem; }
+    .vazio p { font-size: 0.88rem; line-height: 1.5; max-width: 220px; margin: 0; }
+
+    /* footer */
+    footer {
+      max-width: 860px; margin: 32px auto 0;
+      text-align: center;
+      font-size: 0.75rem; color: var(--subtle);
+    }
+
+    /* mobile */
+    @media (max-width: 680px) {
+      .container { grid-template-columns: 1fr; }
+      .aliquota-desc { display: none; }
+      header h1 { font-size: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">🧮</div>
+  <div class="header-text">
+    <h1>Calculadora de Impostos</h1>
+    <p>Clínica Ayala · PIS · COFINS · CSLL</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- COL ESQUERDA -->
+  <div class="col">
+
+    <!-- Card Valor -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">💰</span>
+        <span class="card-title">Valor do Produto / Serviço</span>
+      </div>
+      <div class="valor-wrap">
+        <span class="valor-prefix">R$</span>
+        <input id="valor-input" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" />
+        <button class="limpar-btn" id="limpar-btn" title="Limpar">✕</button>
+      </div>
+      <p class="valor-hint" id="valor-hint"></p>
+    </div>
+
+    <!-- Card Alíquotas -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">⚙️</span>
+        <span class="card-title">Alíquotas</span>
+        <button class="reset-btn" id="reset-btn">↺ Padrão</button>
+      </div>
+      <div class="aliquotas-list" id="aliquotas-list"></div>
+    </div>
+
+  </div>
+
+  <!-- COL DIREITA -->
+  <div class="col">
+    <div class="card" style="min-height: 320px;">
+      <div class="card-header">
+        <span class="card-icon">📊</span>
+        <span class="card-title">Resultado</span>
+        <button class="copiar-btn" id="copiar-btn" style="display:none">📋 Copiar</button>
+      </div>
+
+      <div class="resultado-list" id="resultado-list"></div>
+
+      <div class="divisor"></div>
+
+      <div class="totais" id="totais"></div>
+
+      <div class="barra-wrap" id="barra-wrap" style="display:none">
+        <div class="barra-labels"><span>Impostos</span><span>Líquido</span></div>
+        <div class="barra">
+          <div class="barra-imp" id="barra-imp"></div>
+          <div class="barra-liq" id="barra-liq"></div>
+        </div>
+        <div class="barra-pcts">
+          <span id="pct-imp">-</span>
+          <span id="pct-liq">-</span>
+        </div>
+      </div>
+
+      <div class="vazio" id="vazio">
+        <span class="vazio-icon">🧮</span>
+        <p>Digite o valor bruto para calcular os impostos automaticamente.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Clínica Ayala · Uso interno · Impostos regime cumulativo (Lucro Presumido)</footer>
+
+<script>
+  // ---- Estado ----
+  const PADRAO = [
+    { id: 'pis',    nome: 'PIS',    desc: 'Prog. de Integração Social',           aliquota: 0.65 },
+    { id: 'cofins', nome: 'COFINS', desc: 'Financ. da Seguridade Social',          aliquota: 3.00 },
+    { id: 'csll',   nome: 'CSLL',   desc: 'Contrib. Social s/ Lucro Líquido',      aliquota: 1.00 },
+  ];
+
+  let impostos = PADRAO.map(i => ({ ...i }));
+  let valorBruto = 0;
+  let editandoId = null;
+
+  // ---- Formatação ----
+  const fmtBRL = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const fmtPct = v => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + '%';
+
+  function parseBRL(str) {
+    const clean = str.replace(/[^\d.,]/g, '');
+    // suporta 1.500,00 e 1500.00 e 1500,00
+    const normalized = clean.includes(',')
+      ? clean.replace(/\./g, '').replace(',', '.')
+      : clean;
+    const n = parseFloat(normalized);
+    return isNaN(n) ? 0 : n;
+  }
+
+  // ---- Render alíquotas ----
+  function renderAliquotas() {
+    const list = document.getElementById('aliquotas-list');
+    let html = impostos.map(imp => {
+      const badgeClass = `badge badge-${imp.id}`;
+      if (editandoId === imp.id) {
+        return `
+          <div class="aliquota-row">
+            <span class="${badgeClass}">${imp.nome}</span>
+            <span class="aliquota-desc">${imp.desc}</span>
+            <div class="edit-group">
+              <input class="edit-input" id="edit-inp-${imp.id}" type="text" inputmode="decimal" value="${String(imp.aliquota).replace('.',',')}" />
+              <span class="edit-pct">%</span>
+              <button class="save-btn" onclick="salvarEdicao('${imp.id}')">✓</button>
+              <button class="cancel-btn" onclick="cancelarEdicao()">✕</button>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="aliquota-row">
+          <span class="${badgeClass}">${imp.nome}</span>
+          <span class="aliquota-desc">${imp.desc}</span>
+          <div class="aliquota-val-wrap">
+            <span class="aliquota-val">${fmtPct(imp.aliquota)}</span>
+            <button class="edit-btn" onclick="iniciarEdicao('${imp.id}')" title="Editar">✏️</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    const totalAliq = impostos.reduce((s, i) => s + i.aliquota, 0);
+    html += `
+      <div class="total-aliq-row">
+        <span class="total-aliq-label">Total de impostos</span>
+        <span class="total-aliq-val">${fmtPct(totalAliq)}</span>
+      </div>`;
+    list.innerHTML = html;
+
+    if (editandoId) {
+      const inp = document.getElementById(`edit-inp-${editandoId}`);
+      if (inp) { inp.focus(); inp.select(); }
+    }
+  }
+
+  // ---- Render resultado ----
+  function renderResultado() {
+    const calculos = impostos.map(imp => ({
+      ...imp,
+      valor: valorBruto ? (valorBruto * imp.aliquota) / 100 : 0,
+    }));
+    const totalImp = calculos.reduce((s, c) => s + c.valor, 0);
+    const liquido  = valorBruto ? valorBruto - totalImp : 0;
+    const totalAliq = impostos.reduce((s, i) => s + i.aliquota, 0);
+
+    const ativo = valorBruto > 0;
+
+    // breakdown
+    document.getElementById('resultado-list').innerHTML = calculos.map(c => `
+      <div class="resultado-row">
+        <div class="resultado-info">
+          <span class="badge badge-${c.id}">${c.nome}</span>
+          <span class="resultado-aliq">${fmtPct(c.aliquota)}</span>
+        </div>
+        <span class="resultado-val ${ativo ? 'ativo' : ''}">${fmtBRL(c.valor)}</span>
+      </div>`).join('');
+
+    // totais
+    document.getElementById('totais').innerHTML = `
+      <div class="total-row impostos">
+        <div>
+          <span class="total-label">Total de Impostos</span>
+          <span class="total-sub">${fmtPct(totalAliq)} sobre o valor bruto</span>
+        </div>
+        <span class="total-val impostos">${fmtBRL(totalImp)}</span>
+      </div>
+      <div class="total-row bruto">
+        <div>
+          <span class="total-label">Valor Bruto</span>
+          <span class="total-sub">Valor inserido</span>
+        </div>
+        <span class="total-val bruto">${fmtBRL(valorBruto)}</span>
+      </div>
+      <div class="total-row liquido">
+        <div>
+          <span class="total-label">Valor Líquido</span>
+          <span class="total-sub">Após dedução dos impostos</span>
+        </div>
+        <span class="total-val liquido">${fmtBRL(liquido)}</span>
+      </div>`;
+
+    // barra / vazio / copiar
+    const barraWrap  = document.getElementById('barra-wrap');
+    const vazioEl    = document.getElementById('vazio');
+    const copiarBtn  = document.getElementById('copiar-btn');
+
+    if (ativo) {
+      barraWrap.style.display = 'block';
+      vazioEl.style.display   = 'none';
+      copiarBtn.style.display = 'inline-block';
+
+      const pImp = (totalImp / valorBruto) * 100;
+      const pLiq = (liquido  / valorBruto) * 100;
+      document.getElementById('barra-imp').style.width = Math.min(pImp, 100) + '%';
+      document.getElementById('barra-liq').style.width = Math.min(pLiq, 100) + '%';
+      document.getElementById('pct-imp').textContent = pImp.toFixed(2) + '%';
+      document.getElementById('pct-liq').textContent = pLiq.toFixed(2) + '%';
+    } else {
+      barraWrap.style.display = 'none';
+      vazioEl.style.display   = 'flex';
+      copiarBtn.style.display = 'none';
+    }
+
+    return { calculos, totalImp, liquido, totalAliq };
+  }
+
+  function render() {
+    renderAliquotas();
+    renderResultado();
+  }
+
+  // ---- Ações alíquotas ----
+  function iniciarEdicao(id) {
+    editandoId = id;
+    render();
+  }
+
+  function salvarEdicao(id) {
+    const inp = document.getElementById(`edit-inp-${id}`);
+    if (!inp) return;
+    const val = parseFloat(inp.value.replace(',', '.'));
+    if (!isNaN(val) && val >= 0 && val <= 100) {
+      impostos = impostos.map(i => i.id === id ? { ...i, aliquota: val } : i);
+    }
+    editandoId = null;
+    render();
+  }
+
+  function cancelarEdicao() {
+    editandoId = null;
+    render();
+  }
+
+  // teclas no campo de edição (delegação)
+  document.addEventListener('keydown', e => {
+    if (!editandoId) return;
+    if (e.key === 'Enter')  salvarEdicao(editandoId);
+    if (e.key === 'Escape') cancelarEdicao();
+  });
+
+  // ---- Reset ----
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    impostos = PADRAO.map(i => ({ ...i }));
+    editandoId = null;
+    render();
+  });
+
+  // ---- Input valor ----
+  document.getElementById('valor-input').addEventListener('input', function () {
+    const raw = this.value;
+    valorBruto = parseBRL(raw);
+    const limparBtn = document.getElementById('limpar-btn');
+    limparBtn.classList.toggle('visible', raw.length > 0);
+    const hint = document.getElementById('valor-hint');
+    hint.textContent = raw && valorBruto > 0 ? `Valor reconhecido: ${fmtBRL(valorBruto)}` : '';
+    render();
+  });
+
+  document.getElementById('limpar-btn').addEventListener('click', () => {
+    document.getElementById('valor-input').value = '';
+    document.getElementById('valor-hint').textContent = '';
+    document.getElementById('limpar-btn').classList.remove('visible');
+    valorBruto = 0;
+    render();
+  });
+
+  // ---- Copiar ----
+  document.getElementById('copiar-btn').addEventListener('click', () => {
+    const { calculos, totalImp, liquido, totalAliq } = renderResultado();
+    const linhas = [
+      'Calculadora de Impostos — Clínica Ayala',
+      '',
+      `Valor Bruto: ${fmtBRL(valorBruto)}`,
+      '',
+      ...calculos.map(c => `${c.nome} (${fmtPct(c.aliquota)}): ${fmtBRL(c.valor)}`),
+      '',
+      `Total de Impostos (${fmtPct(totalAliq)}): ${fmtBRL(totalImp)}`,
+      `Valor Líquido: ${fmtBRL(liquido)}`,
+    ];
+    navigator.clipboard.writeText(linhas.join('\n')).catch(() => {});
+    const btn = document.getElementById('copiar-btn');
+    btn.textContent = '✓ Copiado!';
+    setTimeout(() => btn.textContent = '📋 Copiar', 2000);
+  });
+
+  // ---- Init ----
+  render();
+  document.getElementById('valor-input').focus();
+</script>
+</body>
+</html>
